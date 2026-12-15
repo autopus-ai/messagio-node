@@ -1,0 +1,45 @@
+{
+  "name": "@messagio/sdk",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Messagio server SDK: messages, email, push, CRM and webhooks over one bounded HTTP client",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "npm run build",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "24.13.3"
+  },
+  "author": "주식회사 메시지오 (Messagio Inc.) <support@messag.io>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/autopus-ai/messagio-node.git"
+  },
+  "homepage": "https://messag.io",
+  "bugs": {
+    "url": "https://github.com/autopus-ai/messagio-node/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
