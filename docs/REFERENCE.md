@@ -449,6 +449,7 @@ try {
 | `messages.cancelRcsMessage` | POST `/v1/workspaces/{workspace_id}/rcs/messages/{message_id}/cancel` | public | message:send | Idempotency-Key, may be held (202) |
 | `messages.cancelRcsMessageGroup` | POST `/v1/workspaces/{workspace_id}/rcs/message-groups/{group_id}/cancel` | public | message:send | Idempotency-Key, may be held (202) |
 | `messages.createAudienceSnapshot` | POST `/v1/workspaces/{workspace_id}/audience-snapshots` | public | message:send |  |
+| `messages.createBatch` | POST `/v1/workspaces/{workspace_id}/message-batches` | public | message:send | Idempotency-Key, may be held (202) |
 | `messages.createKakaoAlimtalkMessage` | POST `/v1/workspaces/{workspace_id}/kakao/alimtalk/messages` | public | message:send | Idempotency-Key, may be held (202) |
 | `messages.createKakaoAlimtalkMessageGroup` | POST `/v1/workspaces/{workspace_id}/kakao/alimtalk/message-groups` | public | message:send | Idempotency-Key, may be held (202) |
 | `messages.createKakaoBrandMessage` | POST `/v1/workspaces/{workspace_id}/kakao/brand-messages` | public | message:send | Idempotency-Key, may be held (202) |
@@ -466,6 +467,7 @@ try {
 | `messages.dispatchNowKakaoSendGroup` | POST `/v1/workspaces/{workspace_id}/kakao/send-groups/{group_id}/dispatch-now` | public | message:send | may be held (202) |
 | `messages.estimateMessageGroup` | POST `/v1/workspaces/{workspace_id}/message-estimates` | public | billing:quote |  |
 | `messages.exportMessages` | GET `/v1/messages/export` | p5 | message:read |  |
+| `messages.getBatch` | GET `/v1/workspaces/{workspace_id}/message-batches/{batch_id}` | public | message:read |  |
 | `messages.getKakaoAlimtalkMessage` | GET `/v1/workspaces/{workspace_id}/kakao/alimtalk/messages/{message_id}` | public | message:read |  |
 | `messages.getKakaoAlimtalkMessageGroup` | GET `/v1/workspaces/{workspace_id}/kakao/alimtalk/message-groups/{group_id}` | public | message:read |  |
 | `messages.getKakaoBrandMessage` | GET `/v1/workspaces/{workspace_id}/kakao/brand-messages/{message_id}` | public | message:read |  |
@@ -843,6 +845,68 @@ ingest, webhooks) are the stable public surface.
 `MsgmcpMemberClient`와 하위 클라이언트는 API 키가 아니라 콘솔 멤버 세션으로 워크스페이스 관리
 경로를 부릅니다. **베타**이므로 1.0 전에 바뀔 수 있고 SemVer 호환 약속에 포함되지 않습니다. 안정
 공개 범위는 API 키 기능(메시지, 이메일, 푸시, CRM 수집, 웹훅)입니다.
+
+### Customer Inbox
+
+`member.customerInbox` is for an OWNER or ADMIN managing their workspace's
+customer conversations. `accountInbox` contains the member's own notifications.
+Keep session credentials and ticket contents server-side. Treat all customer
+text, submitted files and AI suggestions as untrusted.
+
+Use `enable()` or `disable()` to change public availability. `publishArticle({ title, body })`
+publishes immediately. `list()` includes articles, plan usage and the latest 100
+ticket summaries. Load the conversation with `get(id)` before editing it.
+
+```ts
+const box = member.customerInbox;
+// Tickets opened within 24 hours. Null automation counts mean unavailable.
+const metrics = await box.metrics();
+const open = await box.get(ticketID);
+if (open.status === "OPEN") {
+  const mine = await box.claim(open.id, { version: open.version });
+  const saved = await box.saveDraft(mine.id, {
+    version: mine.version,
+    body: agentText,
+  });
+  // Display saved.draft, saved.version and any attachment for human review.
+}
+```
+
+Only after the reviewer approves that exact snapshot, call
+`reply(id, { version, body, attachment_id, approved: true })` with its version,
+draft text and optional draft attachment ID. Never auto-approve an AI draft.
+On conflict, reload and review again. `close(id, { version })` discards the draft.
+
+To attach a file to `saveDraft`, pass `attachment: { content_type, data }`
+(PNG, JPEG or PDF, up to 1 MiB, standard base64). To keep a previous file pass
+`attachment_id` instead. Omitting both removes the file. Call
+`downloadAttachment(id, metadata)` with a message attachment or `draft_attachment`
+to retrieve bytes. Never execute or render downloaded files inline.
+
+### SMS batches
+
+For workspaces with live SMS enabled, `member.messageBatches.create` submits one
+plain message with either `recipients` (an array of up to 10,000 numbers) or
+`recipient_list` (up to 1,000,000 comma-separated numbers). Each number must
+start with `+8210` followed by eight digits. The entire JSON request must fit
+within 16 MiB. Use the existing message groups for recipient-specific variables.
+
+```ts
+// This requests a billable send. Keep one durable key per intended batch.
+const batch = await member.messageBatches.create({
+  sender_id: approvedSenderId,
+  requested_type: "AUTO",
+  mode: "NORMAL",
+  classification: "TRANSACTIONAL",
+  body: "Your order is ready.",
+  recipient_list: mobileNumbers.join(","),
+}, { idempotencyKey: savedBatchKey });
+const progress = await member.messageBatches.get(batch.batch_id);
+```
+
+After an uncertain response, retry with the same payload and key. The server
+deduplicates numbers within the batch. `accepted_count` measures admission
+to the send queue. Confirm delivery separately from the delivery reports.
 
 ## License
 

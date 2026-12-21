@@ -1,9 +1,13 @@
 # Changelog
 
 All notable changes to this package are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This package has not been published.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.1.0] - Unreleased
+## [0.2.0] - 2026-12-22
+
+- Added the customer inbox member client and refreshed API types.
+
+## [0.1.0]
 
 ### Removed
 

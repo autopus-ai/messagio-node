@@ -37,6 +37,13 @@ import type {
   CrmTouchQuery,
 } from "./member-crm-plus-types.js";
 import {
+  behaviorReport,
+  growthSummary,
+  eventPaths,
+  type CrmGrowthSummary,
+  type CrmEventPaths,
+  type CrmBehaviorQuery,
+  type CrmBehaviorReport,
   repurchaseCohort,
   segmentSizeChanges,
   segmentSizeHistory,
@@ -187,6 +194,25 @@ export class MemberCrmPlus {
     for (const [key, maximum] of Object.entries(agentLimits)) checks[key] = (value) => bounded(value, 0, maximum);
     const body = fields(input, Object.keys(checks), [], checks);
     return agentSettings(await this.#call("/agent-settings", "PUT", 200, options, body));
+  }
+  async getGrowthSummary(options: RequestOptions = {}): Promise<CrmGrowthSummary> {
+    return growthSummary(await this.#call("/insights/growth", "GET", 200, options));
+  }
+  async getEventPaths(eventId: number, options: RequestOptions = {}): Promise<CrmEventPaths> {
+    check(bounded(eventId, 1, 500));
+    return eventPaths(await this.#call("/insights/paths", "POST", 200, options, { event_id: eventId }));
+  }
+  // CRM79 reads aggregate counts over completed KST days. A zero goal omits the funnel.
+  async getBehaviorReport(input: CrmBehaviorQuery, options: RequestOptions = {}): Promise<CrmBehaviorReport> {
+    const body = fields(input, ["event_id", "step_id", "goal_id", "hours"], [], {
+      event_id: (value) => bounded(value, 1, 500),
+      step_id: (value) => bounded(value, 0, 500),
+      goal_id: (value) => bounded(value, 0, 500),
+      hours: (value) => value === 24 || value === 168,
+    });
+    check(body.event_id !== body.goal_id);
+    check(body.step_id === 0 || (body.goal_id !== 0 && body.step_id !== body.event_id && body.step_id !== body.goal_id));
+    return behaviorReport(await this.#call("/insights/behavior", "POST", 200, options, body));
   }
   // CRM75: buyers by the KST month of their first order.paid and their later repurchases over
   // the last months months (1-12, the server defaults to 6).

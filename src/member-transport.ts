@@ -1,5 +1,5 @@
 import { attemptTimeoutMs } from "./attempt-timeout.js";
-import { managementRequest } from "./management-request.js";
+import { managementRequest, type Download } from "./management-request.js";
 import { identifier } from "./member-projections.js";
 import { check, origin, visible } from "./validation.js";
 import type { MemberClientOptions } from "./member-types.js";
@@ -57,6 +57,7 @@ export class MemberTransport {
     // own ceiling here, so a bounded content page or an inlined recipient file is read whole
     // instead of being refused as over-long.
     maximumResponseBytes?: number,
+    download?: Download,
   ): Promise<unknown> {
     // The idempotency key is always the caller's: this client never mints one. Whether a route
     // requires the header is the route's own contract, so the family module asserts presence;
@@ -77,6 +78,7 @@ export class MemberTransport {
       maximumBodyBytes,
       maximumResponseBytes,
       this.#timeoutMs,
+      download,
     );
   }
 }

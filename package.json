@@ -1,6 +1,6 @@
 {
   "name": "@messagio/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "type": "module",
   "description": "Messagio server SDK: messages, email, push, CRM and webhooks over one bounded HTTP client",
