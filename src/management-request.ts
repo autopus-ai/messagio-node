@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { attemptTimer } from "./attempt-timeout.js";
 import { MsgmcpError, httpError, memberHttpError } from "./errors.js";
 import { financeJSON } from "./finance-json.js";
@@ -7,6 +8,7 @@ import type { RequestOptions } from "./types.js";
 import { userAgent } from "./user-agent.js";
 
 const defaultResponseBytes = 65536;
+export type Download = { contentType: string; disposition: string; size: number };
 const maximumRequestBytes = 16384;
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
@@ -40,6 +42,7 @@ export async function managementRequest(
   // How long the whole request may take, answer included. The caller's signal still ends it
   // sooner; without this bound a server that never answers would hold the call forever.
   timeoutMs: number = runtimeDefaults.timeoutMs,
+  download?: Download,
 ): Promise<unknown> {
   managementOptions(options);
   check(
@@ -63,7 +66,7 @@ export async function managementRequest(
   try {
     const headers = new Headers({
       Authorization: "Bearer " + credential,
-      Accept: "application/json",
+      Accept: download?.contentType ?? "application/json",
       "User-Agent": userAgent,
     });
     if (body !== undefined) headers.set("Content-Type", "application/json");
@@ -110,11 +113,16 @@ export async function managementRequest(
       await response.body?.cancel();
       return undefined;
     }
+    // Only successful member downloads carry bytes. Errors still use the JSON envelope.
+    const file = response.status === 200 ? download : undefined;
+    const type = response.headers.get("content-type") ?? "";
     if (
       (response.status >= 300 && response.status < 400) ||
-      !/^application\/json(?:\s*;|$)/i.test(
-        response.headers.get("content-type") ?? "",
-      ) ||
+      (file ? type !== file.contentType || length !== String(file.size) ||
+        response.headers.get("content-disposition") !== file.disposition ||
+        response.headers.get("cache-control") !== "no-store" ||
+        response.headers.get("x-content-type-options") !== "nosniff"
+        : !/^application\/json(?:\s*;|$)/i.test(type)) ||
       !response.body ||
       response.headers.has("content-encoding") ||
       (length !== null &&
@@ -142,6 +150,10 @@ export async function managementRequest(
     for (const chunk of chunks) {
       bytes.set(chunk, offset);
       offset += chunk.length;
+    }
+    if (file) {
+      if (Buffer.from(bytes).includes(credential)) throw new MsgmcpError("protocol");
+      return bytes;
     }
     const raw = new TextDecoder("utf-8", {
       fatal: true,

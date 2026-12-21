@@ -8,6 +8,7 @@ import { check, segment, visible } from "./validation.js";
 import { MemberReservations } from "./member-reservations.js";
 import { MemberReservationSplitGroups } from "./member-reservation-split.js";
 import { MemberReservationRepeatPlans } from "./member-reservation-repeat.js";
+import { MemberMessageBatches } from "./member-message-batches.js";
 import { MemberMessageGroups } from "./member-message-groups.js";
 import { MemberMessageGroupOutcomes } from "./member-message-group-outcomes.js";
 import { MemberSavedTexts } from "./member-saved-texts.js";
@@ -30,6 +31,7 @@ import { MemberRcsChatbotAdmin } from "./member-rcs-admin.js";
 import { MemberCashInstruments } from "./member-cash-instruments.js";
 import { MemberAutomation } from "./member-automation.js";
 import { MemberAccountInbox } from "./member-inbox.js";
+import { MemberCustomerInbox } from "./member-customer-inbox.js";
 import { MemberReservationDashboard } from "./member-dashboard.js";
 import { MemberKakaoProfiles } from "./member-kakao-profiles.js";
 import { MemberAlimtalkMessages } from "./member-alimtalk.js";
@@ -69,6 +71,7 @@ export type * from "./member-types.js";
 export * from "./member-reservations.js";
 export * from "./member-reservation-split.js";
 export * from "./member-reservation-repeat.js";
+export * from "./member-message-batches.js";
 export * from "./member-message-groups.js";
 export * from "./member-message-group-outcomes.js";
 export * from "./member-saved-texts.js";
@@ -95,6 +98,7 @@ export * from "./member-rcs-admin.js";
 export * from "./member-cash-instruments.js";
 export * from "./member-automation.js";
 export * from "./member-inbox.js";
+export * from "./member-customer-inbox.js";
 export * from "./member-dashboard.js";
 export * from "./member-kakao-profiles.js";
 export * from "./member-alimtalk.js";
@@ -144,6 +148,7 @@ export class MsgmcpMemberClient {
   readonly reservations: MemberReservations;
   readonly reservationSplitGroups: MemberReservationSplitGroups;
   readonly reservationRepeatPlans: MemberReservationRepeatPlans;
+  readonly messageBatches: MemberMessageBatches;
   readonly messageGroups: MemberMessageGroups;
   readonly messageGroupOutcomes: MemberMessageGroupOutcomes;
   readonly savedTexts: MemberSavedTexts;
@@ -166,6 +171,7 @@ export class MsgmcpMemberClient {
   readonly cashInstruments: MemberCashInstruments;
   readonly automation: MemberAutomation;
   readonly accountInbox: MemberAccountInbox;
+  readonly customerInbox: MemberCustomerInbox;
   readonly reservationDashboard: MemberReservationDashboard;
   readonly kakaoProfiles: MemberKakaoProfiles;
   readonly alimtalkMessages: MemberAlimtalkMessages;
@@ -206,6 +212,7 @@ export class MsgmcpMemberClient {
     this.reservationRepeatPlans = new MemberReservationRepeatPlans(
       this.#transport,
     );
+    this.messageBatches = new MemberMessageBatches(this.#transport);
     this.messageGroups = new MemberMessageGroups(this.#transport);
     this.messageGroupOutcomes = new MemberMessageGroupOutcomes(this.#transport);
     this.savedTexts = new MemberSavedTexts(this.#transport);
@@ -230,6 +237,7 @@ export class MsgmcpMemberClient {
     this.cashInstruments = new MemberCashInstruments(this.#transport);
     this.automation = new MemberAutomation(this.#transport);
     this.accountInbox = new MemberAccountInbox(this.#transport);
+    this.customerInbox = new MemberCustomerInbox(this.#transport);
     this.reservationDashboard = new MemberReservationDashboard(
       this.#transport,
     );
