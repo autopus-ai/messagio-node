@@ -26,7 +26,7 @@ export type CustomerInboxTicket = {
 };
 export type CustomerInboxPage = {
   role: "OWNER" | "ADMIN";
-  plan: "free" | "starter" | "growth" | "enterprise";
+  plan: "free" | "starter" | "plus" | "growth" | "enterprise";
   limit: number;
   used: number;
   public_id: string;
@@ -172,6 +172,7 @@ export function page(v: unknown): CustomerInboxPage {
     (row.role === "OWNER" || row.role === "ADMIN") &&
       (row.plan === "free" ||
         row.plan === "starter" ||
+      row.plan === "plus" ||
         row.plan === "growth" ||
         row.plan === "enterprise") &&
       version(row.limit) &&
